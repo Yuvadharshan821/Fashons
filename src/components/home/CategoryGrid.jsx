@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { CATEGORIES } from '../../utils/seedData';
 import { motion } from 'framer-motion';
 
+const FALLBACK_MEN_IMG = "https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=400&q=80";
+
 const CategoryGrid = () => {
   return (
     <section style={{ margin: '40px 0' }}>
@@ -14,7 +16,7 @@ const CategoryGrid = () => {
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(130px, 1fr))', gap: '20px' }}>
-        {CATEGORIES.map((cat, index) => (
+        {CATEGORIES.map((cat) => (
           <motion.div
             key={cat.id}
             whileHover={{ scale: 1.06 }}
@@ -38,12 +40,17 @@ const CategoryGrid = () => {
                   overflow: 'hidden',
                   border: '3px solid var(--primary-light)',
                   boxShadow: 'var(--shadow-md)',
-                  marginBottom: '10px'
+                  marginBottom: '10px',
+                  backgroundColor: '#FFFFFF'
                 }}
               >
                 <img
                   src={cat.image}
                   alt={cat.name}
+                  onError={(e) => {
+                    e.target.onerror = null;
+                    e.target.src = FALLBACK_MEN_IMG;
+                  }}
                   style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                 />
               </div>

@@ -239,7 +239,7 @@ export const INITIAL_PRODUCTS = [
 ];
 
 export const CATEGORIES = [
-  { id: "cat-1", name: "Men", image: "https://images.unsplash.com/photo-1490578474895-699bc4e2cf59?auto=format&fit=crop&w=400&q=80" },
+  { id: "cat-1", name: "Men", image: "https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=400&q=80" },
   { id: "cat-2", name: "Women", image: "https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=400&q=80" },
   { id: "cat-3", name: "Kids", image: "https://images.unsplash.com/photo-1514090458221-65bb69cf63e6?auto=format&fit=crop&w=400&q=80" },
   { id: "cat-4", name: "Footwear", image: "https://images.unsplash.com/photo-1549298916-b41d501d3772?auto=format&fit=crop&w=400&q=80" },

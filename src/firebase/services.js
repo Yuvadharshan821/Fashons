@@ -9,11 +9,13 @@ import {
   query,
   where,
   onSnapshot,
-  writeBatch
+  writeBatch,
+  orderBy,
+  limit
 } from "firebase/firestore";
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { db, storage } from "./firebase.config";
-import { INITIAL_PRODUCTS, CATEGORIES, BRANDS, COUPONS, BANNERS } from "../utils/seedData";
+import { INITIAL_PRODUCTS, CATEGORIES, BRANDS, COUPONS, BANNERS, REVIEWS } from "../utils/seedData";
 
 // Utility for racing a promise with a timeout to prevent network hangs
 const withTimeout = (promise, ms = 2000) => {
@@ -120,8 +122,84 @@ export const seedDatabaseIfEmpty = async () => {
         });
       }
     }
+
+    // Ensure reviews collection is seeded if empty
+    const reviewsRef = collection(db, "reviews");
+    const reviewsSnap = await withTimeout(getDocs(reviewsRef), 1500);
+    if (reviewsSnap.empty) {
+      for (const rev of REVIEWS) {
+        const rDoc = doc(collection(db, "reviews"));
+        await setDoc(rDoc, {
+          id: rDoc.id,
+          uid: "seed-user",
+          userName: rev.user,
+          rating: Number(rev.rating),
+          review: rev.comment,
+          createdAt: new Date(Date.now() - (Math.floor(Math.random() * 7) * 86400000)).toISOString()
+        });
+      }
+    }
   } catch (err) {
     console.warn("Firestore seed note: using local fallback data", err.message);
+  }
+};
+
+// Real-time listener for Reviews collection in Firestore
+export const subscribeToReviewsDB = (onUpdate, limitCount = null) => {
+  try {
+    const reviewsRef = collection(db, "reviews");
+    let q = query(reviewsRef, orderBy("createdAt", "desc"));
+    if (limitCount) {
+      q = query(reviewsRef, orderBy("createdAt", "desc"), limit(limitCount));
+    }
+    return onSnapshot(
+      q,
+      (snapshot) => {
+        if (!snapshot.empty) {
+          const list = snapshot.docs.map(doc => {
+            const data = doc.data();
+            return {
+              id: doc.id,
+              uid: data.uid || "guest",
+              userName: data.userName || data.user || "Customer",
+              rating: Number(data.rating) || 5,
+              review: data.review || data.comment || "",
+              createdAt: data.createdAt || new Date().toISOString()
+            };
+          });
+          onUpdate(list);
+        } else {
+          onUpdate([]);
+        }
+      },
+      (error) => {
+        console.warn("Firestore reviews snapshot warning:", error.message);
+        onUpdate([]);
+      }
+    );
+  } catch (err) {
+    console.warn("Reviews listener error:", err.message);
+    onUpdate([]);
+    return () => {};
+  }
+};
+
+export const addReviewToDB = async ({ uid, userName, rating, review }) => {
+  try {
+    const reviewRef = doc(collection(db, "reviews"));
+    const reviewObj = {
+      id: reviewRef.id,
+      uid: uid || "anonymous",
+      userName: userName.trim(),
+      rating: Number(rating),
+      review: review.trim(),
+      createdAt: new Date().toISOString()
+    };
+    await setDoc(reviewRef, reviewObj);
+    return reviewObj;
+  } catch (err) {
+    console.error("Error adding review to Firestore:", err);
+    throw err;
   }
 };
 

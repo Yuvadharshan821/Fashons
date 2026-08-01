@@ -6,12 +6,9 @@ import { toast } from 'react-toastify';
 const CartContext = createContext();
 
 export const CartProvider = ({ children }) => {
-  const { userProfile, updateUserProfileData } = useAuth();
+  const { currentUser, userProfile, updateUserProfileData, openAuthModal } = useAuth();
   
-  const [cartItems, setCartItems] = useState(() => {
-    const localCart = localStorage.getItem('myntra_cart');
-    return localCart ? JSON.parse(localCart) : [];
-  });
+  const [cartItems, setCartItems] = useState([]);
 
   const [savedForLater, setSavedForLater] = useState(() => {
     const localSave = localStorage.getItem('myntra_saved_later');
@@ -20,20 +17,39 @@ export const CartProvider = ({ children }) => {
 
   const [appliedCoupon, setAppliedCoupon] = useState(null);
 
-  // Sync state with local storage and Firebase user profile
+  // Sync state with authenticated user profile & Firestore user document
   useEffect(() => {
-    localStorage.setItem('myntra_cart', JSON.stringify(cartItems));
-    if (userProfile) {
+    if (currentUser) {
+      if (userProfile?.cart && Array.isArray(userProfile.cart)) {
+        setCartItems(userProfile.cart);
+      }
+    } else {
+      // Clear cart items when user logs out
+      setCartItems([]);
+      setAppliedCoupon(null);
+    }
+  }, [currentUser, userProfile?.uid]);
+
+  // Persist cart to Firestore & LocalStorage whenever cartItems change for logged-in user
+  useEffect(() => {
+    if (currentUser) {
+      localStorage.setItem(`user_cart_${currentUser.uid}`, JSON.stringify(cartItems));
       updateUserProfileData({ cart: cartItems });
     }
-  }, [cartItems]);
+  }, [cartItems, currentUser]);
 
   useEffect(() => {
     localStorage.setItem('myntra_saved_later', JSON.stringify(savedForLater));
   }, [savedForLater]);
 
-  // Add product to Cart
+  // Add product to Cart - REQUIRES AUTHENTICATION
   const addToCart = (product, selectedSize = null, selectedColor = null, quantity = 1) => {
+    if (!currentUser) {
+      toast.warn("Please log in or register to add items to your Bag!");
+      openAuthModal();
+      return false;
+    }
+
     const size = selectedSize || (product.sizes ? product.sizes[0] : 'Free Size');
     const color = selectedColor || (product.colors ? product.colors[0] : 'Standard');
 
@@ -45,29 +61,42 @@ export const CartProvider = ({ children }) => {
       if (existingIndex > -1) {
         const updated = [...prevItems];
         updated[existingIndex].quantity += quantity;
-        toast.info(`Updated ${product.title} quantity in Bag`);
+        toast.info(`Updated ${product.name || product.title} quantity in Bag`);
         return updated;
       } else {
-        toast.success(`Added ${product.title} to Bag!`);
+        toast.success(`Added ${product.name || product.title} to Bag!`);
         return [...prevItems, { product, selectedSize: size, selectedColor: color, quantity }];
       }
     });
+
+    return true;
   };
 
-  // Remove from Cart
+  // Remove from Cart - REQUIRES AUTHENTICATION
   const removeFromCart = (productId, size, color) => {
+    if (!currentUser) {
+      openAuthModal();
+      return;
+    }
+
     setCartItems(prev => prev.filter(
       item => !(item.product.id === productId && item.selectedSize === size && item.selectedColor === color)
     ));
     toast.info("Item removed from Bag");
   };
 
-  // Update quantity
+  // Update quantity - REQUIRES AUTHENTICATION
   const updateQuantity = (productId, size, color, newQuantity) => {
+    if (!currentUser) {
+      openAuthModal();
+      return;
+    }
+
     if (newQuantity <= 0) {
       removeFromCart(productId, size, color);
       return;
     }
+
     setCartItems(prev => prev.map(item => {
       if (item.product.id === productId && item.selectedSize === size && item.selectedColor === color) {
         return { ...item, quantity: newQuantity };
@@ -78,6 +107,11 @@ export const CartProvider = ({ children }) => {
 
   // Move item to Save For Later
   const moveToSaveForLater = (cartItem) => {
+    if (!currentUser) {
+      openAuthModal();
+      return;
+    }
+
     removeFromCart(cartItem.product.id, cartItem.selectedSize, cartItem.selectedColor);
     setSavedForLater(prev => [...prev, cartItem]);
     toast.info("Moved item to Save For Later");
@@ -85,6 +119,11 @@ export const CartProvider = ({ children }) => {
 
   // Move back to Cart from Save For Later
   const moveFromSaveForLaterToCart = (item) => {
+    if (!currentUser) {
+      openAuthModal();
+      return;
+    }
+
     setSavedForLater(prev => prev.filter(
       i => !(i.product.id === item.product.id && i.selectedSize === item.selectedSize)
     ));
@@ -95,7 +134,10 @@ export const CartProvider = ({ children }) => {
   const clearCart = () => {
     setCartItems([]);
     setAppliedCoupon(null);
-    localStorage.removeItem('myntra_cart');
+    if (currentUser) {
+      localStorage.removeItem(`user_cart_${currentUser.uid}`);
+      updateUserProfileData({ cart: [] });
+    }
   };
 
   // Apply Coupon
@@ -117,7 +159,7 @@ export const CartProvider = ({ children }) => {
 
   // Calculations
   const totalMRP = cartItems.reduce((acc, item) => acc + (item.product.price * item.quantity), 0);
-  const totalFinalPrice = cartItems.reduce((acc, item) => acc + (item.product.finalPrice * item.quantity), 0);
+  const totalFinalPrice = cartItems.reduce((acc, item) => acc + ((item.product.finalPrice || item.product.price) * item.quantity), 0);
   const discountOnMRP = totalMRP - totalFinalPrice;
 
   let couponDiscount = 0;

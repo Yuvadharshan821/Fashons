@@ -16,6 +16,7 @@ import ComparePage from './pages/ComparePage';
 import ContactPage from './pages/ContactPage';
 import AboutPage from './pages/AboutPage';
 import FAQPage from './pages/FAQPage';
+import ReviewsPage from './pages/ReviewsPage';
 import NotFound from './pages/NotFound';
 
 import AdminDashboard from './pages/AdminDashboard';
@@ -40,6 +41,7 @@ function App() {
           <Route path="/profile" element={<UserProfilePage />} />
           <Route path="/search" element={<SearchResults />} />
           <Route path="/compare" element={<ComparePage />} />
+          <Route path="/reviews" element={<ReviewsPage />} />
           <Route path="/contact" element={<ContactPage />} />
           <Route path="/about" element={<AboutPage />} />
           <Route path="/faq" element={<FAQPage />} />

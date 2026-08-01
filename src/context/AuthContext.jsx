@@ -20,6 +20,10 @@ export const AuthProvider = ({ children }) => {
   const [currentUser, setCurrentUser] = useState(null);
   const [userProfile, setUserProfile] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+
+  const openAuthModal = () => setIsAuthModalOpen(true);
+  const closeAuthModal = () => setIsAuthModalOpen(false);
 
   // Sync user profile document whenever auth state changes
   useEffect(() => {
@@ -162,7 +166,6 @@ export const AuthProvider = ({ children }) => {
     if (currentUser) {
       const updated = await createOrUpdateUserDoc(currentUser, updates);
       setUserProfile(updated);
-      toast.success("Profile updated!");
     }
   };
 
@@ -203,6 +206,9 @@ export const AuthProvider = ({ children }) => {
         userProfile,
         loading,
         isAdmin,
+        isAuthModalOpen,
+        openAuthModal,
+        closeAuthModal,
         registerWithEmail,
         loginWithEmail,
         loginWithGoogle,

@@ -63,7 +63,7 @@ const NAV_CATEGORIES = [
 
 const Navbar = () => {
   const navigate = useNavigate();
-  const { userProfile, isAdmin, logout } = useAuth();
+  const { userProfile, isAdmin, logout, isAuthModalOpen, closeAuthModal, openAuthModal } = useAuth();
   const { totalItemsCount } = useCart();
   const { wishlist } = useWishlist();
   const { isDarkMode, toggleTheme } = useTheme();
@@ -511,7 +511,7 @@ const Navbar = () => {
       </header>
 
       {/* Auth Modal */}
-      <AuthModal isOpen={isAuthOpen} onClose={() => setIsAuthOpen(false)} />
+      <AuthModal isOpen={isAuthOpen || isAuthModalOpen} onClose={() => { setIsAuthOpen(false); closeAuthModal(); }} />
     </>
   );
 };
