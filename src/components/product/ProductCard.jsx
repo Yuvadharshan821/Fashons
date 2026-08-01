@@ -32,45 +32,32 @@ const ProductCard = ({ product }) => {
       onMouseLeave={() => setIsHovered(false)}
       whileHover={{ y: -6 }}
       transition={{ duration: 0.2 }}
-      style={{ perspective: '1000px' }}
     >
-      {/* Image Container with 2-Image Flip Effect when Cursor Touches */}
-      <div style={{ position: 'relative', width: '100%', height: '260px', overflow: 'hidden', backgroundColor: 'var(--bg-main)' }}>
+      {/* Uniform Professional Image Container (Myntra/Ajio Style) */}
+      <div className="product-card-img-wrapper">
         <Link to={`/product/${product.id}`} style={{ display: 'block', width: '100%', height: '100%', position: 'relative' }}>
           {/* Primary Cover Image */}
           <img
             src={primaryImg}
             alt={title}
+            className="product-card-img-main"
             style={{
-              width: '100%',
-              height: '100%',
-              objectFit: 'cover',
-              position: 'absolute',
-              top: 0,
-              left: 0,
               opacity: isHovered && secondaryImg !== primaryImg ? 0 : 1,
-              transform: isHovered && secondaryImg !== primaryImg ? 'scale(1.05) rotateY(180deg)' : 'scale(1) rotateY(0deg)',
-              transition: 'all 0.5s cubic-bezier(0.4, 0, 0.2, 1)',
-              backfaceVisibility: 'hidden'
+              transform: isHovered && secondaryImg !== primaryImg ? 'scale(1.04)' : 'scale(1)'
             }}
+            loading="lazy"
           />
 
-          {/* Secondary Hover Image (Flips when cursor touches) */}
+          {/* Secondary Hover Image */}
           <img
             src={secondaryImg}
             alt={`${title} alternate view`}
+            className="product-card-img-hover"
             style={{
-              width: '100%',
-              height: '100%',
-              objectFit: 'cover',
-              position: 'absolute',
-              top: 0,
-              left: 0,
               opacity: isHovered || secondaryImg === primaryImg ? (isHovered ? 1 : 0) : 0,
-              transform: isHovered ? 'scale(1.05) rotateY(0deg)' : 'scale(1) rotateY(-180deg)',
-              transition: 'all 0.5s cubic-bezier(0.4, 0, 0.2, 1)',
-              backfaceVisibility: 'hidden'
+              transform: isHovered ? 'scale(1.04)' : 'scale(1)'
             }}
+            loading="lazy"
           />
         </Link>
 
@@ -144,7 +131,7 @@ const ProductCard = ({ product }) => {
       </div>
 
       {/* Product Content Details */}
-      <div style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+      <div style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '6px', flex: 1 }}>
         <div style={{ fontSize: '11px', fontWeight: '800', color: 'var(--primary)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
           {product.brand}
         </div>
@@ -177,7 +164,7 @@ const ProductCard = ({ product }) => {
         </div>
 
         {/* Price Display */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '4px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: 'auto', paddingTop: '6px' }}>
           <span style={{ fontSize: '16px', fontWeight: '800', color: 'var(--text-main)' }}>
             ₹{product.finalPrice || product.price}
           </span>
